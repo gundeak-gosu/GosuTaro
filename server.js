@@ -111,3 +111,11 @@ app.use((err, req, res, next) => {
 
 const port = process.env.PORT || 3000;
 app.listen(port, () => console.log(`GosuTaro listening on ${port}`));
+
+// DB 환경변수가 있으면 시작할 때 테이블을 자동 생성한다(이미 있으면 아무 일도 안 함).
+const db = require("./netlify/functions/_lib/db");
+if (db.isConfigured()) {
+  db.ensureSchema()
+    .then((n) => console.log(`DB schema ready (${n} statements)`))
+    .catch((err) => console.error("DB schema setup failed:", err.message));
+}

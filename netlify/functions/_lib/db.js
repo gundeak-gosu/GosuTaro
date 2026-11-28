@@ -40,6 +40,26 @@ async function query(sql, params = []) {
   return rows;
 }
 
+/**
+ * 서버 시작 시 테이블을 자동 생성한다(db/schema.mariadb.sql, 전부 IF NOT EXISTS라 여러 번 실행해도 안전).
+ * phpMyAdmin에서 직접 실행하지 않아도 되게 하기 위함. DB 계정에 CREATE 권한이 있어야 한다.
+ */
+async function ensureSchema() {
+  const fs = require("fs");
+  const path = require("path");
+  const file = path.join(__dirname, "..", "..", "..", "db", "schema.mariadb.sql");
+  const statements = fs
+    .readFileSync(file, "utf8")
+    .split("\n")
+    .filter((line) => !line.trim().startsWith("--"))
+    .join("\n")
+    .split(";")
+    .map((s) => s.trim())
+    .filter(Boolean);
+  for (const sql of statements) await query(sql);
+  return statements.length;
+}
+
 /* ───────────── 비밀번호 (Node 내장 scrypt, 솔트별 해시) ───────────── */
 function scrypt(password, salt) {
   return new Promise((resolve, reject) => {
@@ -216,6 +236,7 @@ async function finalizeLogin(provider, providerUserId, profile) {
 
 module.exports = {
   isConfigured,
+  ensureSchema,
   hashPassword,
   verifyPassword,
   findEmailUser,

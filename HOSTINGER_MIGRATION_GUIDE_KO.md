@@ -17,7 +17,7 @@ Netlify(정적 + 서버 함수) + Supabase(Postgres) 로 돌던 타로를 **Host
 
 1. hPanel → **데이터베이스 → MySQL 데이터베이스** → 새 DB + **새 사용자** 생성 (예: `…_taro`). **기존 사이트(gfkbio) DB/사용자는 재사용하지 마세요** — 서로 영향 주지 않도록 분리.
 2. 그 사용자는 이 DB 하나에만 권한이 있어야 합니다(생성 화면에서 연결한 DB 하나만 선택).
-3. **phpMyAdmin** 열기 → 방금 만든 DB 선택 → **SQL** 탭에 [db/schema.mariadb.sql](db/schema.mariadb.sql) 내용 전체 붙여넣고 실행 → 테이블 4개(`users`, `sessions`, `journal_entries`, `progress`)가 생기면 완료.
+3. 테이블 4개(`users`, `sessions`, `journal_entries`, `progress`)는 **앱이 시작할 때 자동으로 만들어집니다**([db/schema.mariadb.sql](db/schema.mariadb.sql), 전부 `IF NOT EXISTS`라 여러 번 실행해도 안전). 수동 실행이 필요하면 phpMyAdmin → SQL 탭에 그 파일 내용을 붙여넣으면 됩니다. (DB 계정에 CREATE 권한 필요 — hPanel로 만든 DB는 기본으로 가짐)
 4. DB 화면에 표시된 **호스트명**을 메모(보통 `localhost`).
 
 ## 단계 B. Node.js 앱 만들기 (임시 도메인으로 먼저)

@@ -69,71 +69,29 @@ Netlify 환경변수도 함께 설정해야 합니다 (서버 함수가 토큰�
 
 - **카카오/구글**: 브라우저에서 로그인 후 받은 토큰을 각각 `netlify/functions/auth-kakao.js`, `netlify/functions/auth-google.js`로 보내 서버에서 진짜인지 검증합니다.
 - **네이버**: 브라우저가 네이버 로그인 페이지로 직접 이동 → 로그인 후 네이버가 `netlify/functions/auth-naver-callback.js`로 인가코드를 보냄 → 서버가 클라이언트 시크릿으로 토큰 교환 + 프로필 조회 → 결과를 담아 다시 앱 주소로 리다이렉트.
-- 신원 확인 후에는 아래 4번 Supabase 섹션에 설명한 대로 실제 서버 계정으로 연결됩니다.
+- 신원 확인 후에는 아래 4번 회원 DB 섹션에 설명한 대로 실제 서버 계정으로 연결됩니다.
 
 ---
 
-## 4. Supabase — 실제 회원 DB (여러 기기 동기화 + 진짜 로그인 보안)
+## 4. 회원 DB — 여러 기기 동기화 + 로그인 보안 (Hostinger MariaDB)
 
-카카오/네이버/구글/이메일 로그인은 각 플랫폼이 신원은 확인해주지만, 그 사람의 리딩 기록·스트릭을 어딘가 서버에 저장해뒀다가 다른 기기에서 로그인했을 때 다시 불러와 주는 건 별개 문제입니다. 이 앱은 [Supabase](https://supabase.com)(Postgres DB + 간단한 REST API)를 그 저장소로 씁니다.
+카카오/네이버/구글/이메일 로그인은 각 플랫폼이 신원은 확인해주지만, 그 사람의 리딩 기록·스트릭을 서버에 저장해뒀다가 다른 기기에서 다시 불러오는 건 별개입니다. 이 앱은 **Hostinger MariaDB**에 저장합니다(예전 Supabase는 이전됨 — 절차는 [HOSTINGER_MIGRATION_GUIDE_KO.md](HOSTINGER_MIGRATION_GUIDE_KO.md)).
 
-### 설정 순서
+### 설정 순서 (요약)
 
-1. [supabase.com](https://supabase.com)에서 프로젝트 생성.
-2. 왼쪽 메뉴 `SQL Editor → New query`에 아래 스키마를 붙여넣고 실행:
-
-```sql
-create table users (
-  id uuid primary key default gen_random_uuid(),
-  provider text not null,
-  provider_user_id text not null,
-  name text, email text, sign text, birth text,
-  password_hash text, password_salt text,
-  created_at timestamptz default now(),
-  unique(provider, provider_user_id)
-);
-create table sessions (
-  token text primary key,
-  user_id uuid not null references users(id) on delete cascade,
-  created_at timestamptz default now(),
-  expires_at timestamptz not null
-);
-create table journal_entries (
-  id bigint generated always as identity primary key,
-  user_id uuid not null references users(id) on delete cascade,
-  question text, spread_name text, spread_icon text,
-  spread_pos jsonb, cards jsonb, interpretation text,
-  created_at timestamptz default now()
-);
-create table progress (
-  user_id uuid primary key references users(id) on delete cascade,
-  streak int default 1, total_readings int default 0,
-  today_read boolean default false, today_date text, today_card_key text,
-  free_used int default 0, premium boolean default false
-);
-alter table users enable row level security;
-alter table sessions enable row level security;
-alter table journal_entries enable row level security;
-alter table progress enable row level security;
--- 정책을 하나도 안 만든다 = anon 롤은 기본적으로 전부 차단, service_role만 통과
-```
-
-3. `Project Settings → API Keys`에서 **Project URL**과 **service_role 키(secret)**를 확인합니다.
-4. `index.html`의 `SUPABASE_URL` 상수에 Project URL을 넣습니다(비밀 아님, 그대로 노출돼도 됨).
-5. Netlify `Environment variables`에 아래 2개를 추가합니다:
-   - `SUPABASE_URL` = Project URL (Secret 체크 안 해도 됨)
-   - `SUPABASE_SERVICE_ROLE_KEY` = service_role 키 (**반드시 Secret으로**, 이 키는 DB 전체에 무제한 접근 가능)
-6. 재배포.
+1. hPanel에서 타로 전용 MariaDB + 전용 사용자를 만들고 [db/schema.mariadb.sql](db/schema.mariadb.sql)을 phpMyAdmin으로 실행합니다.
+2. Node.js 앱 환경변수에 `DB_HOST`, `DB_NAME`, `DB_USER`, `DB_PASSWORD`를 넣습니다 (이 값들은 코드/저장소/채팅에 넣지 않습니다).
+3. 위 1~2번이 끝나면 `index.html`의 `BACKEND_ENABLED`(기본 `true`)로 실제 서버 계정이 켜집니다.
 
 ### 동작 원리
 
-- **클라이언트는 Supabase에 절대 직접 접속하지 않습니다.** 모든 DB 접근은 `netlify/functions/`의 서버 함수가 `service_role` 키로 Supabase REST(PostgREST)를 호출하는 방식으로만 이뤄집니다 — anon 키는 이 구조에서는 아예 안 씁니다.
-- 로그인 성공 시 서버가 `crypto.randomBytes(32)`로 만든 불투명 세션 토큰을 `sessions` 테이블에 저장하고 클라이언트에 내려줍니다. 클라이언트는 이후 요청에 `Authorization: Bearer <token>` 헤더를 붙입니다.
-- 이메일 비밀번호는 Node 내장 `crypto.scrypt`로 솔트+해시해서 저장합니다(평문 저장 안 함).
-- `SUPABASE_URL`이 비어있으면 예전처럼 기기 로컬 전용(데모) 로그인으로 자동 폴백됩니다 — 설정 전에도 앱은 정상 동작합니다.
+- **브라우저는 DB에 직접 접속하지 않습니다.** 모든 DB 접근은 `server.js`가 실행하는 서버 함수(`netlify/functions/*`, 공용 헬퍼 `_lib/db.js`)가 환경변수의 DB 계정으로만 합니다.
+- 로그인 성공 시 서버가 무작위 32바이트 세션 토큰을 `sessions` 테이블에 저장하고 브라우저에 내려줍니다. 이후 요청에 `Authorization: Bearer <token>` 헤더를 붙이며, 로그아웃하면 서버에서 삭제됩니다.
+- 이메일 비밀번호는 Node 내장 `crypto.scrypt`로 솔트+해시해서 저장합니다(평문 저장 안 함). 로그인 시도는 IP당 분당 8회, 계정당 15분에 8회로 제한됩니다.
+- `BACKEND_ENABLED`를 `false`로 바꾸면 이 브라우저에만 남는 데모(로컬) 로그인으로 폴백됩니다.
 
 ### 한계 (알아두어야 할 것)
 
 - 비밀번호 재설정 메일 발송, 이메일 인증(더블 옵트인)은 이번 범위에 없습니다.
-- 관리자 페이지(회원 목록 조회 등)는 없습니다 — 필요하면 Supabase 대시보드의 Table Editor에서 직접 조회할 수 있습니다.
-- 결제(TossPayments) 완료 상태는 아직 `progress.premium` 컬럼과 연동되어 있지 않고 기기 로컬에만 저장됩니다 — 다음 단계에서 이어붙일 수 있습니다.
+- 관리자 페이지(회원 목록 조회 등)는 없습니다 — 필요하면 phpMyAdmin에서 직접 조회할 수 있습니다.
+- 결제(TossPayments) 완료 상태는 아직 `progress.premium` 컬럼과 연동되어 있지 않고 기기 로컬에만 저장됩니다.

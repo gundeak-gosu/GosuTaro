@@ -1,4 +1,4 @@
-const { isConfigured, finalizeLogin } = require("./_lib/supabase");
+const { isConfigured, finalizeLogin } = require("./_lib/db");
 
 const TOKEN_URL = "https://nid.naver.com/oauth2.0/token";
 const PROFILE_URL = "https://openapi.naver.com/v1/nid/me";

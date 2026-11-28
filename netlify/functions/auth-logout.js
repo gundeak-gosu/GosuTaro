@@ -1,4 +1,4 @@
-const { isConfigured, deleteSession } = require("./_lib/supabase");
+const { isConfigured, deleteSession } = require("./_lib/db");
 
 function json(statusCode, body) {
   return {

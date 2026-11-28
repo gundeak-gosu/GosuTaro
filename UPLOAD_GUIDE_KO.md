@@ -1,5 +1,7 @@
 # Mystic Tarot 앱 배포 방법
 
+> ⚠️ **이 브랜치(`hostinger`)는 Hostinger(Node.js + MariaDB) 배포용입니다.** 배포 절차는 **[HOSTINGER_MIGRATION_GUIDE_KO.md](HOSTINGER_MIGRATION_GUIDE_KO.md)** 를 따르세요. 아래 Netlify 안내는 옛 방식(`main` 브랜치)이며, 서버 함수 코드는 같지만 회원 DB가 Supabase → MariaDB(`_lib/db.js`)로 바뀌었습니다.
+
 ## 지금 연결된 구조
 
 - 첫 화면: `index.html`
@@ -10,9 +12,10 @@
   - `toss-confirm.js` — 결제 승인 (`TOSS_SECRET_KEY`) — [ADS_PAYMENTS_GUIDE_KO.md](ADS_PAYMENTS_GUIDE_KO.md)
   - `auth-google.js` / `auth-kakao.js` / `auth-naver-callback.js` / `auth-email.js` — 로그인 검증 (`GOOGLE_CLIENT_ID`, `NAVER_CLIENT_ID`, `NAVER_CLIENT_SECRET`) — [SOCIAL_LOGIN_GUIDE_KO.md](SOCIAL_LOGIN_GUIDE_KO.md)
   - `journal-add.js` / `progress-save.js` / `session-refresh.js` / `auth-logout.js` — 회원 DB(리딩 기록/진행상태) 읽기·쓰기
-  - `_lib/supabase.js` — 위 회원 DB 함수들이 공유하는 Supabase 접속 헬퍼 (`SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY`)
+  - `_lib/db.js` — 위 회원 DB 함수들이 공유하는 **MariaDB** 접속 헬퍼 (`DB_HOST`, `DB_NAME`, `DB_USER`, `DB_PASSWORD`) — 스키마는 [db/schema.mariadb.sql](db/schema.mariadb.sql)
+- `server.js` — Hostinger Node.js 진입 파일. 정적 파일(허용목록) 서빙 + 위 함수들을 `/.netlify/functions/<이름>` 주소로 그대로 실행
 
-API 키/시크릿은 HTML에 넣지 않습니다. Netlify 환경변수에만 저장하고, 서버 함수가 각 외부 서비스를 대신 호출합니다.
+API 키/시크릿은 HTML에 넣지 않습니다. 호스팅의 환경변수(Hostinger hPanel)에만 저장하고, 서버 함수가 각 외부 서비스를 대신 호출합니다.
 
 ## 가장 안전한 배포 방법
 

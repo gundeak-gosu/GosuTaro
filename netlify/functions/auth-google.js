@@ -1,4 +1,4 @@
-const { isConfigured, finalizeLogin } = require("./_lib/supabase");
+const { isConfigured, finalizeLogin } = require("./_lib/db");
 
 const TOKENINFO_URL = "https://oauth2.googleapis.com/tokeninfo";
 const MAX_BODY_BYTES = 8_000;
@@ -45,7 +45,7 @@ exports.handler = async (event) => {
     const profile = { name: data.name || data.email || "구글 사용자", email: data.email || "" };
 
     if (!isConfigured()) {
-      // Supabase 미설정 — 신원만 확인해서 반환 (기기 로컬 세션으로만 로그인)
+      // DB 미설정 — 신원만 확인해서 반환 (기기 로컬 세션으로만 로그인)
       return json(200, profile);
     }
 

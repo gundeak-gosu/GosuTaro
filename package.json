@@ -1,0 +1,18 @@
+{
+  "name": "gosutaro",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Mystic Tarot — static app + Express adapter for the former Netlify Functions, on Hostinger Node.js + MariaDB",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js",
+    "smoke": "node scripts/smoke-test.js"
+  },
+  "engines": {
+    "node": ">=20"
+  },
+  "dependencies": {
+    "express": "^5.1.0",
+    "mysql2": "^3.11.0"
+  }
+}

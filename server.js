@@ -1,0 +1,113 @@
+"use strict";
+/**
+ * GosuTaro 서버 — Hostinger Node.js Web App 진입 파일.
+ *
+ * 하는 일은 두 가지뿐이다:
+ *  1) index.html / assets / ads.txt 를 정적으로 서빙한다 (허용목록 방식 — 그 외 파일은 절대 노출 안 함).
+ *  2) 예전 Netlify Functions 요청(/.netlify/functions/<이름>)을 받아서 기존 함수 코드를
+ *     그대로 실행한다. 클라이언트가 부르는 주소가 안 바뀌므로 index.html은 거의 수정이 없다.
+ *
+ * 비밀값(DB 비밀번호, API 키 등)은 전부 hPanel 환경변수로만 받는다. 이 파일/저장소에는 없다.
+ */
+const path = require("path");
+const express = require("express");
+
+const ROOT = __dirname;
+const FUNCTIONS = new Set([
+  "gemini-reading",
+  "toss-confirm",
+  "auth-email",
+  "auth-google",
+  "auth-kakao",
+  "auth-naver-callback",
+  "auth-logout",
+  "journal-add",
+  "progress-save",
+  "session-refresh",
+]);
+
+const app = express();
+app.disable("x-powered-by");
+// 프록시 뒤에서 실제 접속자 IP를 얻기 위한 신뢰 홉 수(레이트리밋이 이 IP를 쓴다).
+// Hostinger 앞단 구성이 다르면 환경변수 TRUST_PROXY_HOPS 로 조정한다.
+app.set("trust proxy", Number(process.env.TRUST_PROXY_HOPS ?? 1));
+
+/* 공통 보안 헤더 */
+app.use((req, res, next) => {
+  res.set("X-Content-Type-Options", "nosniff");
+  res.set("X-Frame-Options", "SAMEORIGIN");
+  res.set("Referrer-Policy", "strict-origin-when-cross-origin");
+  res.set("Permissions-Policy", "camera=(), microphone=(), geolocation=()");
+  if (req.secure) res.set("Strict-Transport-Security", "max-age=15552000");
+  next();
+});
+
+/* 상태 확인 (정보 노출 없음) */
+app.get("/health", (req, res) => res.json({ ok: true }));
+
+/* ───── 예전 Netlify Functions 호환 어댑터 ───── */
+app.all(
+  "/.netlify/functions/:name",
+  express.text({ type: () => true, limit: "32kb" }),
+  async (req, res) => {
+    const name = req.params.name;
+    if (!FUNCTIONS.has(name)) return res.status(404).json({ error: "Not found" });
+
+    let handler;
+    try {
+      handler = require(path.join(ROOT, "netlify", "functions", `${name}.js`)).handler;
+    } catch (err) {
+      console.error("function load error", name, err.message);
+      return res.status(500).json({ error: "서버 오류가 발생했습니다." });
+    }
+
+    const event = {
+      httpMethod: req.method,
+      // 클라이언트가 보낸 x-nf-client-connection-ip 는 믿지 않고 서버가 계산한 IP로 덮어쓴다.
+      headers: { ...req.headers, "x-nf-client-connection-ip": req.ip },
+      body: typeof req.body === "string" && req.body.length ? req.body : null,
+      queryStringParameters: { ...req.query },
+      path: req.path,
+    };
+
+    try {
+      const result = await handler(event);
+      res.status(result.statusCode || 200);
+      for (const [key, value] of Object.entries(result.headers || {})) res.set(key, value);
+      res.send(result.body ?? "");
+    } catch (err) {
+      console.error("function error", name, err.message);
+      res.status(500).json({ error: "서버 오류가 발생했습니다." });
+    }
+  }
+);
+
+/* ───── 정적 파일 (허용목록) ───── */
+app.get(["/", "/index.html"], (req, res) => {
+  res.set("Cache-Control", "no-cache");
+  res.sendFile(path.join(ROOT, "index.html"), { dotfiles: "deny" });
+});
+app.get("/ads.txt", (req, res) => {
+  res.type("text/plain");
+  res.sendFile(path.join(ROOT, "ads.txt"), { dotfiles: "deny" });
+});
+// 카드 원본 스캔본 폴더는 서비스용이 아니다.
+app.use("/assets/cards-source", (req, res) => res.status(404).end());
+app.use(
+  "/assets",
+  express.static(path.join(ROOT, "assets"), { dotfiles: "ignore", index: false, maxAge: "7d" })
+);
+
+/* 나머지는 전부 404 */
+app.use((req, res) => res.status(404).type("text/plain").send("Not found"));
+
+/* 오류는 스택/내부 정보를 노출하지 않는다 */
+// eslint-disable-next-line no-unused-vars
+app.use((err, req, res, next) => {
+  if (err && err.type === "entity.too.large") return res.status(413).json({ error: "요청이 너무 큽니다." });
+  console.error("unhandled error", err && err.message);
+  res.status(500).json({ error: "서버 오류가 발생했습니다." });
+});
+
+const port = process.env.PORT || 3000;
+app.listen(port, () => console.log(`GosuTaro listening on ${port}`));

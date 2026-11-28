@@ -1,4 +1,4 @@
-const { isConfigured, finalizeLogin } = require("./_lib/supabase");
+const { isConfigured, finalizeLogin } = require("./_lib/db");
 
 const KAKAO_ME_URL = "https://kapi.kakao.com/v2/user/me";
 const MAX_BODY_BYTES = 4_000;

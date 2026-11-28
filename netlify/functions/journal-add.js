@@ -1,4 +1,4 @@
-const { isConfigured, resolveSession, supabaseRest } = require("./_lib/supabase");
+const { isConfigured, resolveSession, addJournal } = require("./_lib/db");
 
 const MAX_BODY_BYTES = 20_000;
 
@@ -16,7 +16,7 @@ function json(statusCode, body) {
 
 exports.handler = async (event) => {
   if (event.httpMethod !== "POST") return json(405, { error: "POST 요청만 허용됩니다." });
-  if (!isConfigured()) return json(500, { error: "서버에 Supabase 설정이 되어 있지 않습니다." });
+  if (!isConfigured()) return json(500, { error: "서버에 DB 설정이 되어 있지 않습니다." });
   if (!event.body || event.body.length > MAX_BODY_BYTES) return json(400, { error: "요청이 너무 큽니다." });
 
   const userId = await resolveSession(event.headers.authorization).catch(() => null);
@@ -30,18 +30,13 @@ exports.handler = async (event) => {
   }
 
   try {
-    await supabaseRest("journal_entries", {
-      method: "POST",
-      prefer: "return=minimal",
-      body: JSON.stringify({
-        user_id: userId,
-        question: String(entry.question || "").slice(0, 500),
-        spread_name: String(entry.spreadName || "").slice(0, 80),
-        spread_icon: String(entry.spreadIcon || "").slice(0, 10),
-        spread_pos: entry.spreadPos || null,
-        cards: entry.cards || null,
-        interpretation: String(entry.interpretation || "").slice(0, 8000),
-      }),
+    await addJournal(userId, {
+      question: String(entry.question || "").slice(0, 500),
+      spreadName: String(entry.spreadName || "").slice(0, 80),
+      spreadIcon: String(entry.spreadIcon || "").slice(0, 10),
+      spreadPos: entry.spreadPos || null,
+      cards: entry.cards || null,
+      interpretation: String(entry.interpretation || "").slice(0, 8000),
     });
     return json(200, { ok: true });
   } catch (error) {

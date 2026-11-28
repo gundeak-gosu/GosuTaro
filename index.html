@@ -893,11 +893,10 @@ const AUTH_CONFIG={
   naverClientId:"",    // Naver Developers → 애플리케이션 정보 → Client ID
 };
 
-// 실제 회원 백엔드(Supabase) — URL은 비밀이 아니라 그대로 노출해도 된다.
-// 서버 함수(netlify/functions/auth-*, journal-add, progress-save)가 이 값을 보고
-// SUPABASE_SERVICE_ROLE_KEY(Netlify 환경변수, 여기엔 없음)로 DB를 대신 접근한다.
-// 비어있으면 기기 로컬 전용(데모) 로그인으로 자동 폴백된다.
-const SUPABASE_URL="https://olwdzrfbvyahzfimeazm.supabase.co";
+// 실제 회원 백엔드 사용 여부 — Hostinger 서버(server.js) + MariaDB.
+// DB 접속정보는 전부 서버 환경변수에만 있고 이 파일에는 없다(브라우저는 DB에 직접 접속하지 않는다).
+// false 로 바꾸면 기기 로컬 전용(데모) 로그인으로 폴백된다.
+const BACKEND_ENABLED=true;
 
 /* ═══════════════════════ 상태 ═══════════════════════ */
 let ST={
@@ -959,7 +958,7 @@ function applyServerSession(data){
 }
 /* 이미 로그인된 상태로 새로고침했을 때, 로컬 캐시가 아니라 서버의 최신 기록으로 조용히 갱신 */
 async function refreshFromServer(){
-  if(!ST.authToken||!SUPABASE_URL)return;
+  if(!ST.authToken||!BACKEND_ENABLED)return;
   try{
     const res=await fetch("/.netlify/functions/session-refresh",{headers:{Authorization:"Bearer "+ST.authToken}});
     if(!res.ok)return; // 만료된 토큰 등 — 로컬 캐시로 계속 쓰고 조용히 무시
@@ -1176,9 +1175,9 @@ function handleNaverReturn(){
   }catch(e){console.error("Naver return parse error",e);}
 }
 /* ═══════════════════════ 이메일 계정 ═══════════════════════
-   SUPABASE_URL이 설정되어 있으면 실제 서버(netlify/functions/auth-email.js)가
+   BACKEND_ENABLED 가 true 이면 실제 서버(netlify/functions/auth-email.js → MariaDB)가
    비밀번호를 검증/저장한다 — 여러 기기에서 같은 계정으로 로그인 가능.
-   비어있으면(설정 전) 이 브라우저에만 남는 로컬 해시 계정으로 폴백한다(데모용, 다른 기기에서는 안 보임). */
+   false 이면 이 브라우저에만 남는 로컬 해시 계정으로 폴백한다(데모용, 다른 기기에서는 안 보임). */
 async function hashPasswordLocal(pw){
   const buf=await crypto.subtle.digest("SHA-256",new TextEncoder().encode(pw));
   return Array.from(new Uint8Array(buf)).map(b=>b.toString(16).padStart(2,"0")).join("");
@@ -1218,7 +1217,7 @@ async function emailJoinLocal(n,e,p,b,sign){
 async function emailLogin(){
   const e=document.getElementById("l-email").value.trim().toLowerCase(),p=document.getElementById("l-pw").value;
   if(!e||!p){alert("이메일과 비밀번호를 입력해주세요.");return;}
-  if(!SUPABASE_URL)return emailLoginLocal(e,p);
+  if(!BACKEND_ENABLED)return emailLoginLocal(e,p);
   try{
     const res=await fetch("/.netlify/functions/auth-email",{
       method:"POST",headers:{"Content-Type":"application/json"},
@@ -1240,7 +1239,7 @@ async function emailJoin(){
   const p=document.getElementById("j-pw").value,b=document.getElementById("j-birth").value;
   if(!e||!p||p.length<6){alert("이메일과 6자 이상 비밀번호를 입력해주세요.");return;}
   const sign=b?calcSign(b):"";
-  if(!SUPABASE_URL)return emailJoinLocal(n,e,p,b,sign);
+  if(!BACKEND_ENABLED)return emailJoinLocal(n,e,p,b,sign);
   try{
     const res=await fetch("/.netlify/functions/auth-email",{
       method:"POST",headers:{"Content-Type":"application/json"},

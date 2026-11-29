@@ -73,3 +73,50 @@ CREATE TABLE IF NOT EXISTS pp_games (
   PRIMARY KEY (id),
   KEY idx_pp_created (created_at)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- ───── 마인러시 (minerush) ─────
+CREATE TABLE IF NOT EXISTS mr_accounts (
+  id            CHAR(36)     NOT NULL,
+  username      VARCHAR(16)  NOT NULL,
+  uname_lower   VARCHAR(16)  NOT NULL,
+  pw_hash       VARCHAR(255) NOT NULL,
+  pw_salt       VARCHAR(64)  NOT NULL,
+  email         VARCHAR(255) NULL,
+  data          LONGTEXT     NOT NULL,
+  fails         INT          NOT NULL DEFAULT 0,
+  locked_until  DATETIME     NULL,
+  last_reset_at DATETIME     NULL,
+  created_at    DATETIME     NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  updated_at    DATETIME     NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  PRIMARY KEY (id),
+  UNIQUE KEY uq_mr_uname (uname_lower)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS mr_sessions (
+  token      CHAR(36) NOT NULL,
+  account_id CHAR(36) NOT NULL,
+  expires_at DATETIME NOT NULL,
+  created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  PRIMARY KEY (token),
+  KEY idx_mr_sessions_account (account_id),
+  CONSTRAINT fk_mr_sessions_account FOREIGN KEY (account_id) REFERENCES mr_accounts (id) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS mr_scores (
+  id         BIGINT      NOT NULL AUTO_INCREMENT,
+  created_at DATETIME    NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  player_id  CHAR(36)    NOT NULL,
+  nickname   VARCHAR(16) NOT NULL,
+  mode       VARCHAR(8)  NOT NULL,
+  board      VARCHAR(12) NOT NULL,
+  play_day   DATE        NULL,
+  seed       VARCHAR(32) NOT NULL,
+  time_ms    INT         NOT NULL,
+  clicks     INT         NOT NULL,
+  bv         INT         NOT NULL,
+  daily_key  VARCHAR(64) NULL,
+  PRIMARY KEY (id),
+  UNIQUE KEY uq_mr_daily_once (daily_key),
+  KEY idx_mr_board_time (mode, board, time_ms),
+  KEY idx_mr_day_time (play_day, time_ms)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;

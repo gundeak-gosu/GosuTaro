@@ -7,7 +7,7 @@
   "scripts": {
     "start": "node server.js",
     "smoke": "node scripts/smoke-test.js",
-    "test:logic": "node scripts/test-ppopgi-logic.js"
+    "test:logic": "node scripts/test-ppopgi-logic.js && node scripts/test-minerush-logic.js && node scripts/test-rt-hub.js"
   },
   "engines": {
     "node": ">=20"

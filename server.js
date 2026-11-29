@@ -56,7 +56,8 @@ app.get("/health", (req, res) => res.json({ ok: true }));
 
 /* ───── 게임 API (routes/*.js 가 있으면 연결) ───── */
 const apiLimiter = createLimiter({ windowMs: 60_000, max: 600 }); // IP당 분당 600회(폴링 포함 여유치)
-app.use("/api", apiLimiter.middleware);
+// 실시간 폴링(/api/rt)은 자체 한도를 쓴다(routes/rt.js)
+app.use("/api", (req, res, next) => (req.path.startsWith("/rt/") ? next() : apiLimiter.middleware(req, res, next)));
 for (const name of ["ppopgi", "minerush", "rt"]) {
   const file = path.join(ROOT, "routes", `${name}.js`);
   if (fs.existsSync(file)) app.use(`/api/${name}`, require(file));

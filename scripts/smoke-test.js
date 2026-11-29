@@ -83,6 +83,30 @@ async function waitUp() {
     r = await request("POST", "/api/ppopgi/games", { body: "{bad json", headers: { "content-type": "application/json" } });
     check("DB 미설정 POST /api/ppopgi/games → 503 (본문 검사 전에 차단)", r.status === 503, `status ${r.status}`);
 
+    // ── 마인러시
+    r = await request("GET", "/minerush/");
+    check("GET /minerush/ → 200 html", r.status === 200 && /<title>/.test(r.body), `status ${r.status}`);
+    check("마인러시에 Supabase 흔적 없음", !/supabase|SB_KEY|sb_publishable/i.test(r.body));
+    r = await request("GET", "/minerush/rt-shim.js");
+    check("rt-shim.js 서빙", r.status === 200 && /GosuRT/.test(r.body), `status ${r.status}`);
+    r = await request("POST", "/api/minerush/rpc/mr_login", { body: "{}", headers: { "content-type": "application/json" } });
+    check("DB 미설정 mr_login → 503", r.status === 503, `status ${r.status}`);
+    r = await request("GET", "/api/minerush/scores?mode=daily");
+    check("DB 미설정 scores → 503", r.status === 503, `status ${r.status}`);
+    const K1 = "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa", K2 = "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb";
+    const poll = async (body) => { const x = await request("POST", "/api/rt/poll", { body: JSON.stringify(body), headers: { "content-type": "application/json" } }); return { status: x.status, j: JSON.parse(x.body || "{}") }; };
+    let p1 = await poll({ ch: "mr-room-SMOKE", key: K1, state: { nick: "a" } });
+    check("rt: 첫 폴링 ok(DB 없이 동작)", p1.status === 200 && p1.j.ok === true, JSON.stringify(p1));
+    let p2 = await poll({ ch: "mr-room-SMOKE", key: K2, state: { nick: "b" } });
+    check("rt: 두 번째 참가자가 서로 보임", Object.keys(p2.j.presence || {}).length === 2, JSON.stringify(p2.j));
+    await poll({ ch: "mr-room-SMOKE", key: K1, since: p1.j.seq, send: [{ event: "start", payload: { game: { id: 1 } } }] });
+    let p3 = await poll({ ch: "mr-room-SMOKE", key: K2, since: p2.j.seq });
+    check("rt: 방송 이벤트 전달", p3.j.events && p3.j.events.length === 1 && p3.j.events[0].event === "start", JSON.stringify(p3.j));
+    p3 = await poll({ ch: "../x", key: K2 });
+    check("rt: 잘못된 채널 → 400", p3.status === 400, JSON.stringify(p3));
+    r = await request("POST", "/api/rt/poll", { body: "{bad", headers: { "content-type": "application/json" } });
+    check("rt: 깨진 JSON → 400", r.status === 400, `status ${r.status}`);
+
     // ── 절대 노출되면 안 되는 것
     const blocked = [
       "/server.js",

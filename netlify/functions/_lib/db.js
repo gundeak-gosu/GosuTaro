@@ -236,6 +236,8 @@ async function finalizeLogin(provider, providerUserId, profile) {
 
 module.exports = {
   isConfigured,
+  getPool,
+  query,
   ensureSchema,
   hashPassword,
   verifyPassword,

@@ -74,6 +74,15 @@ async function waitUp() {
     r = await request("GET", "/health");
     check("/health 200 {ok:true}", r.status === 200 && r.body === '{"ok":true}', r.body);
 
+    // ── 뽑기판
+    r = await request("GET", "/ppopgi/");
+    check("GET /ppopgi/ → 200 html", r.status === 200 && /<title>뽑기판/.test(r.body), `status ${r.status}`);
+    check("뽑기판에 Supabase 흔적 없음", !/supabase|SB_KEY|sb_publishable/i.test(r.body));
+    r = await request("GET", "/api/ppopgi/version");
+    check("DB 미설정 /api/ppopgi/version → 503 JSON", r.status === 503 && /db_unavailable/.test(r.body), `${r.status} ${r.body}`);
+    r = await request("POST", "/api/ppopgi/games", { body: "{bad json", headers: { "content-type": "application/json" } });
+    check("DB 미설정 POST /api/ppopgi/games → 503 (본문 검사 전에 차단)", r.status === 503, `status ${r.status}`);
+
     // ── 절대 노출되면 안 되는 것
     const blocked = [
       "/server.js",

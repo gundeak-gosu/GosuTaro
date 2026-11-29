@@ -143,7 +143,8 @@ app.use((req, res) => res.status(404).type("text/plain").send("Not found"));
 /* 오류는 스택/내부 정보를 노출하지 않는다 */
 // eslint-disable-next-line no-unused-vars
 app.use((err, req, res, next) => {
-  if (err && err.type === "entity.too.large") return res.status(413).json({ error: "요청이 너무 큽니다." });
+  if (err && err.type === "entity.too.large") return res.status(413).json({ ok: false, error: "too_large" });
+  if (err && err.type === "entity.parse.failed") return res.status(400).json({ ok: false, error: "bad_request" });
   console.error("unhandled error", err && err.message);
   res.status(500).json({ error: "서버 오류가 발생했습니다." });
 });

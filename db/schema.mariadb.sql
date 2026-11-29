@@ -60,3 +60,16 @@ CREATE TABLE IF NOT EXISTS progress (
   PRIMARY KEY (user_id),
   CONSTRAINT fk_progress_user FOREIGN KEY (user_id) REFERENCES users (id) ON DELETE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- ───── 뽑기판 (ppopgi) ─────
+-- 주의: 이 파일은 세미콜론(문장 끝)으로 문장을 나눠 실행하므로 주석 안에 세미콜론을 쓰지 마세요.
+CREATE TABLE IF NOT EXISTS pp_games (
+  id         VARCHAR(24)  NOT NULL,
+  created_at BIGINT       NOT NULL,
+  doc        LONGTEXT     NOT NULL,
+  picks      LONGTEXT     NOT NULL,
+  status     VARCHAR(8)   NOT NULL DEFAULT 'open',
+  updated_at TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3) ON UPDATE CURRENT_TIMESTAMP(3),
+  PRIMARY KEY (id),
+  KEY idx_pp_created (created_at)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;

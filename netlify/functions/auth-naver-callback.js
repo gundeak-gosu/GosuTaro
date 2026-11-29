@@ -12,11 +12,11 @@ exports.handler = async (event) => {
   const { code, state, error } = params;
 
   if (error || !code) {
-    return redirect("/?naverFail=1");
+    return redirect("/tarot/?naverFail=1");
   }
   if (!process.env.NAVER_CLIENT_ID || !process.env.NAVER_CLIENT_SECRET) {
     console.error("Naver auth: missing NAVER_CLIENT_ID/NAVER_CLIENT_SECRET env vars");
-    return redirect("/?naverFail=1");
+    return redirect("/tarot/?naverFail=1");
   }
 
   try {
@@ -30,7 +30,7 @@ exports.handler = async (event) => {
     const tokenData = await tokenRes.json();
     if (!tokenRes.ok || !tokenData.access_token) {
       console.error("Naver token error", tokenData);
-      return redirect("/?naverFail=1");
+      return redirect("/tarot/?naverFail=1");
     }
 
     const profileRes = await fetch(PROFILE_URL, {
@@ -39,7 +39,7 @@ exports.handler = async (event) => {
     const profileData = await profileRes.json();
     if (!profileRes.ok || profileData.resultcode !== "00") {
       console.error("Naver profile error", profileData);
-      return redirect("/?naverFail=1");
+      return redirect("/tarot/?naverFail=1");
     }
 
     const info = profileData.response || {};
@@ -49,9 +49,9 @@ exports.handler = async (event) => {
     const encoded = encodeURIComponent(Buffer.from(JSON.stringify(payload)).toString("base64"));
     const stateParam = encodeURIComponent(state || "");
 
-    return redirect(`/?naverProfile=${encoded}&naverState=${stateParam}`);
+    return redirect(`/tarot/?naverProfile=${encoded}&naverState=${stateParam}`);
   } catch (err) {
     console.error("Naver auth error", err.name || err.message);
-    return redirect("/?naverFail=1");
+    return redirect("/tarot/?naverFail=1");
   }
 };

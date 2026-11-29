@@ -56,10 +56,19 @@ async function waitUp() {
 
     // ── 서빙되어야 하는 것
     let r = await request("GET", "/");
-    check("GET / → 200 html", r.status === 200 && /<title>Mystic Tarot/.test(r.body), `status ${r.status}`);
-    check("index.html 에 DB 접속정보/키 없음", !/DB_PASSWORD|service_role|SUPABASE_SERVICE/i.test(r.body));
+    check("GET / → 허브 200 html", r.status === 200 && /<title>고수랩/.test(r.body), `status ${r.status}`);
+    check("허브에 DB 접속정보/키 없음", !/DB_PASSWORD|service_role|SUPABASE_SERVICE/i.test(r.body));
+    r = await request("GET", "/tarot/");
+    check("GET /tarot/ → 타로 200 html", r.status === 200 && /<title>Mystic Tarot/.test(r.body), `status ${r.status}`);
+    check("타로 index.html 에 DB 접속정보/키 없음", !/DB_PASSWORD|service_role|SUPABASE_SERVICE/i.test(r.body));
+    r = await request("GET", "/tarot");
+    check("/tarot → /tarot/ 301", r.status === 301 && r.headers.location === "/tarot/", `status ${r.status}`);
+    r = await request("GET", "/index.html");
+    check("/index.html → / 301", r.status === 301 && r.headers.location === "/", `status ${r.status}`);
     r = await request("GET", "/assets/cards/major-00.jpg");
     check("카드 이미지 200 jpeg", r.status === 200 && /image\/jpeg/.test(r.headers["content-type"] || ""), `status ${r.status}`);
+    r = await request("GET", "/tarot/assets/cards/major-00.jpg");
+    check("/tarot/assets 카드 이미지 200 jpeg", r.status === 200 && /image\/jpeg/.test(r.headers["content-type"] || ""), `status ${r.status}`);
     r = await request("GET", "/ads.txt");
     check("ads.txt 200", r.status === 200 && /google\.com/.test(r.body), `status ${r.status}`);
     r = await request("GET", "/health");
@@ -68,6 +77,14 @@ async function waitUp() {
     // ── 절대 노출되면 안 되는 것
     const blocked = [
       "/server.js",
+      "/lib/ratelimit.js",
+      "/routes/ppopgi.js",
+      "/apps/tarot/index.html",
+      "/apps/hub/index.html",
+      "/tarot/server.js",
+      "/tarot/%2e%2e/server.js",
+      "/tarot/..%2fserver.js",
+      "/api/nope",
       "/package.json",
       "/package-lock.json",
       "/netlify/functions/auth-email.js",

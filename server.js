@@ -53,6 +53,7 @@ app.use((req, res, next) => {
 
 /* 상태 확인 (정보 노출 없음) */
 app.get("/health", (req, res) => res.json({ ok: true }));
+app.get("/__ip", (req, res) => res.json({ ip: req.ip, ips: req.ips, xff: req.headers["x-forwarded-for"] || null, proto: req.protocol })); // TEMP 진단 (확인 후 삭제)
 
 /* ───── 게임 API (routes/*.js 가 있으면 연결) ───── */
 const apiLimiter = createLimiter({ windowMs: 60_000, max: 600 }); // IP당 분당 600회(폴링 포함 여유치)

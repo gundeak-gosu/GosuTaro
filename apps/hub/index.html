@@ -3,12 +3,12 @@
 <head>
 <meta charset="UTF-8"/>
 <meta name="viewport" content="width=device-width,initial-scale=1"/>
-<title>고수랩 — 타로, 마인러시, 뽑기판</title>
-<meta name="description" content="고수가 만든 작은 앱 모음. AI 타로 리딩, 온라인 지뢰찾기 마인러시, 함께 뽑는 뽑기판을 브라우저에서 바로 즐겨보세요."/>
+<title>고수랩 — 고수가 만든 앱 모음</title>
+<meta name="description" content="고수가 만든 앱 모음. AI 타로, 온라인 지뢰찾기 마인러시, 뽑기판, 영어 코치 골링구얼, 회의 통역 속삭, 부스폼을 한곳에서."/>
 <meta name="theme-color" content="#06000f"/>
 <meta property="og:type" content="website"/>
 <meta property="og:title" content="고수랩 — 고수가 만든 작은 앱 놀이터"/>
-<meta property="og:description" content="AI 타로 · 온라인 지뢰찾기 · 함께 뽑는 뽑기판. 설치 없이 브라우저에서 바로."/>
+<meta property="og:description" content="AI 타로 · 마인러시 · 뽑기판 · 골링구얼 · 속삭 · 부스폼. 고수가 만든 앱을 한곳에서."/>
 <meta property="og:locale" content="ko_KR"/>
 <style>
 /* 디자인 규칙은 design.md 를 따른다: 텍스트 3색(--text / --text-muted / --text-accent), 버튼 2종, 4px 기준 여백 */
@@ -88,7 +88,7 @@ a.card:hover .btn-ghost{border-color:var(--purple);color:var(--text)}
     <section class="hero">
       <p class="eyebrow">SMALL APPS, MADE BY GOSU</p>
       <h1>고수가 만든<br>작은 앱 놀이터</h1>
-      <p class="lead">카드를 읽고, 지뢰를 찾고, 함께 뽑기를 해요. 설치도 가입도 필요 없이 브라우저에서 바로 시작하세요.</p>
+      <p class="lead">카드를 읽고, 지뢰를 찾고, 영어를 공부하고, 회의를 통역해요. 고수가 만든 앱을 한곳에서 골라 보세요.</p>
     </section>
 
     <h2 class="section-title">APPS</h2>
@@ -98,13 +98,16 @@ a.card:hover .btn-ghost{border-color:var(--purple);color:var(--text)}
         <li><a href="/tarot/">타로</a></li>
         <li><a href="/minerush/">마인러시</a></li>
         <li><a href="/ppopgi/">뽑기판</a></li>
+        <li><a href="https://visual-violet-ram-22.hostingersite.com/" target="_blank" rel="noopener noreferrer">골링구얼</a></li>
+        <li><a href="https://gfk-meeting-interpreter.netlify.app/" target="_blank" rel="noopener noreferrer">속삭</a></li>
+        <li><a href="https://boothform.kr/" target="_blank" rel="noopener noreferrer">부스폼</a></li>
       </ul>
     </noscript>
   </main>
 
   <footer class="foot">
     <span>© 고수랩 GosuLab</span>
-    <span>앱이 하나씩 늘어나고 있어요</span>
+    <span>앱이 하나씩 늘어나고 있어요 · ↗ 표시는 새 창으로 열려요</span>
   </footer>
 </div>
 
@@ -120,6 +123,16 @@ const APPS = [
   { href:"/ppopgi/",   icon:"🎲", name:"뽑기판",   ready:true,
     desc:"당번·순서·벌칙을 긁어보기, 주사위, 카드로 정해요. 링크를 나누면 함께 뽑을 수 있어요.",
     tags:["실시간 공유","가입 없이"] },
+  /* external:true 는 다른 주소에서 운영하는 서비스 — 새 창으로 열립니다 */
+  { href:"https://visual-violet-ram-22.hostingersite.com/", external:true, icon:"🎯", name:"골링구얼", ready:true,
+    desc:"목표와 마감일에서 거꾸로 계산해, 출퇴근·점심·잠들기 전처럼 내 하루에 맞춰 영어 공부를 넣어주는 직장인 영어 코치예요.",
+    tags:["영어 학습","맞춤 계획","직장인"] },
+  { href:"https://gfk-meeting-interpreter.netlify.app/", external:true, icon:"🎧", name:"속삭", ready:true,
+    desc:"Teams·Zoom·대면 회의를 실시간 한국어 자막으로. 내가 말한 영어는 바로 고쳐 주고, 끝나면 회의록을 메일로 보내 드려요.",
+    tags:["회의 통역","영어·중국어","회의록"] },
+  { href:"https://boothform.kr/", external:true, icon:"📋", name:"부스폼", ready:true,
+    desc:"학회·전시회 부스에서 앱 설치 없이 QR로 방문객 정보를 받고, 경품 게임·상담 녹음·AI 요약·명함 인식까지.",
+    tags:["QR 방문객 수집","AI 요약","동의서 자동"] },
   { href:null,         icon:"✨", name:"다음 앱 준비 중", ready:false, soon:true,
     desc:"고수랩의 다음 실험이 곧 올라와요.",
     tags:[] },
@@ -132,9 +145,11 @@ document.getElementById("apps").innerHTML = APPS.map(a => {
     <h2>${esc(a.name)}</h2>
     <p>${esc(a.desc)}</p>
     ${a.tags.length ? `<div class="tags">${a.tags.map(t => `<span class="tag">${esc(t)}</span>`).join("")}</div>` : ""}
-    <span class="btn-ghost">${a.ready ? "열기" : "곧 열려요"}</span>`;
+    <span class="btn-ghost">${a.ready ? (a.external ? "새 창에서 열기 ↗" : "열기") : "곧 열려요"}</span>`;
   return a.ready && a.href
-    ? `<a class="card" href="${esc(a.href)}">${inner}</a>`
+    ? (a.external
+        ? `<a class="card" href="${esc(a.href)}" target="_blank" rel="noopener noreferrer" aria-label="${esc(a.name)} (새 창에서 열림)">${inner}</a>`
+        : `<a class="card" href="${esc(a.href)}">${inner}</a>`)
     : `<div class="card soon" aria-disabled="true">${inner}</div>`;
 }).join("");
 </script>

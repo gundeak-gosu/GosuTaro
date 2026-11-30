@@ -45,6 +45,14 @@ input,textarea{font-family:var(--font)}
 .star{position:absolute;border-radius:50%;background:#fff;animation:twinkle var(--d,3s) ease-in-out infinite}
 @keyframes twinkle{0%,100%{opacity:.06}50%{opacity:var(--op,.9)}}
 
+/* 고수랩 허브로 돌아가기 (모든 화면 공통) */
+.gl-back{position:fixed;top:max(10px,env(safe-area-inset-top));left:12px;z-index:210;
+  display:inline-flex;align-items:center;gap:4px;padding:7px 13px;border-radius:16px;
+  background:rgba(6,0,15,.82);backdrop-filter:blur(8px);border:1px solid #7c3aed55;
+  color:var(--text-muted);font-size:12px;font-weight:600;text-decoration:none}
+.gl-back:hover{color:var(--text);border-color:var(--purple)}
+.gl-back:focus-visible{outline:2px solid var(--text-accent);outline-offset:2px}
+
 /* 레이아웃 */
 #root{position:relative;z-index:1;min-height:100vh}
 .screen{display:none;min-height:100vh;flex-direction:column}
@@ -138,6 +146,10 @@ input,textarea{font-family:var(--font)}
 .spread-item.recommended{border-color:var(--purple);
   background:linear-gradient(135deg,rgba(124,58,237,.28),rgba(147,51,234,.15));
   box-shadow:0 0 22px #7c3aed33}
+.rec-why{background:linear-gradient(135deg,rgba(124,58,237,.22),rgba(147,51,234,.1));border:1px solid #7c3aed66;border-radius:14px;padding:14px 16px;margin-bottom:12px}
+.rec-why-t{font-size:14px;font-weight:800;color:var(--text-accent);margin-bottom:6px}
+.rec-why-b{font-size:12.5px;line-height:1.7;color:var(--text);margin-bottom:4px}
+.rec-why-n{font-size:11px;color:var(--text-muted);margin-top:6px}
 .badge-rec{display:inline-flex;align-items:center;font-size:10px;
   background:var(--purple);color:#fff;border-radius:20px;padding:2px 9px;margin-left:7px;vertical-align:middle}
 
@@ -412,6 +424,7 @@ input,textarea{font-family:var(--font)}
 </style>
 </head>
 <body>
+<a class="gl-back" href="/" aria-label="고수랩 첫 화면으로">← 고수랩</a>
 <div id="stars"></div>
 <div id="root">
 
@@ -1410,11 +1423,28 @@ function goAsk(){navTo("tarot");ST.step="question";renderTarot();}
 
 /* ═══════════════════════ 타로 플로우 ═══════════════════════ */
 function startTarot(q){ST.question=q;ST.step="spread";navTo("tarot");renderTarot();}
-function suggestSpread(q){
-  const lq=q.toLowerCase();let best=null,bs=0;
-  for(const[id,sp]of Object.entries(SPREADS)){const sc=sp.keys.filter(k=>lq.includes(k)).length;if(sc>bs){bs=sc;best=id;}}
-  return best;
+const escH=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+/* 배치법별 "왜 이 배치가 맞는지" 설명 */
+const SPREAD_WHY={
+  one:"짧고 분명한 질문(오늘의 메시지·예/아니오)은 카드 한 장으로 핵심만 보는 게 가장 선명해요.",
+  three:"'어떻게 될까?' 같은 흐름 질문에는 과거→현재→미래 세 장이 가장 균형 잡혀 있어요. 어떻게 여기까지 왔고 어디로 향하는지 한눈에 보여요.",
+  horseshoe:"원인과 결과, 눈에 안 보이는 영향까지 따져야 하는 고민(직장·이직·갈등)에는 5장이 맞아요. '조언' 카드가 따로 있어 해결 방향도 알려줘요.",
+  hexagram:"두 사람의 마음이 얽힌 질문에는 '상대 마음'과 '나의 마음' 자리가 따로 있는 7장 배치가 맞아요. 서로의 온도 차이와 최종 결과까지 볼 수 있어요.",
+  celtic:"인생 전반이나 큰 결정처럼 여러 층을 한꺼번에 봐야 할 때는 10장이 가장 깊어요. 무의식·외부 영향·희망과 두려움까지 짚어줘요."
+};
+/* 질문에서 맞은 키워드를 세어 가장 어울리는 배치법을 고른다. 맞는 키워드가 없으면 질문 길이로 판단한다. */
+function recommendSpread(q){
+  const lq=String(q||"").toLowerCase();let best=null,bs=0,hits=[];
+  for(const[id,sp]of Object.entries(SPREADS)){
+    const h=sp.keys.filter(k=>lq.includes(k));
+    if(h.length>0&&h.length>=bs){bs=h.length;best=id;hits=h;} // 동점이면 더 구체적인(뒤쪽) 배치를 우선
+  }
+  if(best)return{id:best,hits,why:SPREAD_WHY[best],basis:"질문에 「"+hits.slice(0,3).join("」「")+"」 같은 말이 들어 있어요."};
+  const short=lq.replace(/\s+/g,"").length<=14;
+  const id=short?"one":"three";
+  return{id,hits:[],why:SPREAD_WHY[id],basis:short?"질문이 짧고 단순해서예요.":"특별한 키워드가 없어서 가장 범용적인 배치로 골랐어요."};
 }
+function suggestSpread(q){return recommendSpread(q).id;}
 function renderTarot(){
   const el=document.getElementById("tarot-content");
   if(!el)return;
@@ -1466,20 +1496,23 @@ function closeWarn(){document.getElementById("warn-modal").classList.remove("sho
 
 /* — 스프레드 선택 — */
 function tplSpread(){
-  const hint=suggestSpread(ST.question);
+  const rec=recommendSpread(ST.question);
+  const hint=rec.id;
+  const list=Object.values(SPREADS).sort((a,b)=>(b.id===hint)-(a.id===hint)); // 추천 배치를 맨 위로
   return`<div class="fade-up">
   <div class="card-box" style="margin-bottom:12px">
     <div style="font-size:11px;color:var(--text2);margin-bottom:4px">📋 나의 질문</div>
-    <div style="font-size:13px;color:var(--lilac)">"${ST.question}"</div>
+    <div style="font-size:13px;color:var(--lilac)">"${escH(ST.question)}"</div>
   </div>
   <div style="font-size:12px;color:var(--text2);margin-bottom:4px">어떤 배치로 카드를 펼칠까요?</div>
-  ${hint?`<div style="font-size:11px;color:var(--pink);margin-bottom:12px">✦ 질문에 맞는 배치법을 추천해 드려요</div>`:`<div style="height:12px"></div>`}
-  ${Object.values(SPREADS).map(sp=>`
+  <div class="rec-why"><div class="rec-why-t">✦ 추천: ${SPREADS[hint].icon} ${SPREADS[hint].name}</div><div class="rec-why-b">${rec.basis}</div><div class="rec-why-b">${rec.why}</div><div class="rec-why-n">다른 배치도 아래에서 자유롭게 고를 수 있어요.</div></div>
+  ${list.map(sp=>`
   <button onclick="pickSpread('${sp.id}')" class="spread-item${hint===sp.id?" recommended":""}">
     <span style="font-size:26px;width:36px;text-align:center">${sp.icon}</span>
     <div style="flex:1">
       <div style="font-size:14px;font-weight:700;color:${hint===sp.id?"var(--lilac)":"var(--text)"}">${sp.name}${hint===sp.id?`<span class="badge-rec">✦ 추천</span>`:""}</div>
       <div style="font-size:11px;color:var(--text2);margin-top:3px">${sp.desc}</div>
+      ${hint===sp.id?`<div style="font-size:11px;color:var(--text-accent);margin-top:5px">왜 추천? ${rec.basis}</div>`:""}
     </div>
   </button>`).join("")}
   <button class="btn-ghost" onclick="ST.step='question';renderTarot()">← 질문 수정</button>

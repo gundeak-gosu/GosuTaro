@@ -237,7 +237,12 @@ router.post("/reset", async (req, res) => {
       headers: { "api-key": KEY, "Content-Type": "application/json", accept: "application/json" },
       body: JSON.stringify({ sender: { email: FROM, name: "마인러시" }, to: [{ email: acct.email }], subject: "[마인러시] 임시 비밀번호 안내", htmlContent: html }),
     });
-    if (!m.ok) { console.error("brevo", m.status); return res.json(fail("mail_failed")); }
+    if (!m.ok) {
+      // 원인 파악용: Brevo 의 오류 설명(키·비밀번호는 포함되지 않음)만 남긴다
+      const detail = await m.text().catch(() => "");
+      console.error("brevo", m.status, detail.replace(/\s+/g, " ").slice(0, 300));
+      return res.json(fail("mail_failed"));
+    }
     // 메일이 나간 뒤에만 비밀번호를 바꾼다(메일이 실패했는데 기존 비밀번호가 사라지는 일이 없게)
     const { hash, salt } = await db.hashPassword(pw);
     await db.query("UPDATE mr_accounts SET pw_hash = ?, pw_salt = ?, fails = 0, locked_until = NULL, updated_at = ? WHERE id = ?", [hash, salt, new Date(), acct.id]);

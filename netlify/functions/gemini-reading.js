@@ -1,5 +1,7 @@
-const MODEL = "gemini-flash-latest";
-const GEMINI_URL = `https://generativelanguage.googleapis.com/v1beta/models/${MODEL}:generateContent`;
+// 앞의 모델이 과부하(503/429)이거나 느리면 다음 모델로 넘어간다. 없는 모델(404)도 건너뛴다.
+const MODELS = ["gemini-flash-latest", "gemini-flash-lite-latest", "gemini-2.5-flash"];
+const geminiUrl = (model) => `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`;
+const ATTEMPT_TIMEOUT_MS = 15_000;
 const MAX_BODY_BYTES = 12_000;
 const MAX_QUESTION_CHARS = 400;
 const MAX_CARDS = 10;
@@ -137,46 +139,48 @@ exports.handler = async (event) => {
     return json(400, { error: "올바르지 않은 요청입니다." });
   }
 
-  const controller = new AbortController();
-  const timeout = setTimeout(() => controller.abort(), 20_000);
+  const body = JSON.stringify({
+    contents: [{ role: "user", parts: [{ text: buildPrompt(payload) }] }],
+    generationConfig: {
+      temperature: 0.8,
+      topP: 0.9,
+      maxOutputTokens: 3000,
+      thinkingConfig: { thinkingBudget: 0 },
+    },
+  });
 
-  try {
-    const response = await fetch(GEMINI_URL, {
-      method: "POST",
-      signal: controller.signal,
-      headers: {
-        "content-type": "application/json",
-        "x-goog-api-key": process.env.GEMINI_API_KEY,
-      },
-      body: JSON.stringify({
-        contents: [{ role: "user", parts: [{ text: buildPrompt(payload) }] }],
-        generationConfig: {
-          temperature: 0.8,
-          topP: 0.9,
-          maxOutputTokens: 3000,
-          thinkingConfig: { thinkingBudget: 0 },
+  for (const model of MODELS) {
+    const controller = new AbortController();
+    const timeout = setTimeout(() => controller.abort(), ATTEMPT_TIMEOUT_MS);
+    try {
+      const response = await fetch(geminiUrl(model), {
+        method: "POST",
+        signal: controller.signal,
+        headers: {
+          "content-type": "application/json",
+          "x-goog-api-key": process.env.GEMINI_API_KEY,
         },
-      }),
-    });
+        body,
+      });
 
-    const data = await response.json().catch(() => ({}));
-    if (!response.ok) {
-      console.error("Gemini error", response.status, data.error?.message || data);
-      return json(502, { error: "Gemini 해석 요청에 실패했습니다." });
+      const data = await response.json().catch(() => ({}));
+      if (!response.ok) {
+        console.error("Gemini error", model, response.status, data.error?.message || data);
+        continue; // 과부하·없는 모델·일시 오류 → 다음 모델
+      }
+
+      const interpretation =
+        data.candidates?.[0]?.content?.parts?.map((part) => part.text || "").join("").trim() || "";
+      if (!interpretation) {
+        console.error("Gemini empty response", model);
+        continue;
+      }
+      return json(200, { interpretation });
+    } catch (error) {
+      console.error("Gemini function error", model, error.name || error.message);
+    } finally {
+      clearTimeout(timeout);
     }
-
-    const interpretation =
-      data.candidates?.[0]?.content?.parts?.map((part) => part.text || "").join("").trim() || "";
-
-    if (!interpretation) {
-      return json(502, { error: "Gemini 응답이 비어 있습니다." });
-    }
-
-    return json(200, { interpretation });
-  } catch (error) {
-    console.error("Gemini function error", error.name || error.message);
-    return json(502, { error: "AI 해석을 가져오지 못했습니다." });
-  } finally {
-    clearTimeout(timeout);
   }
+  return json(502, { error: "AI 해석을 가져오지 못했습니다." });
 };

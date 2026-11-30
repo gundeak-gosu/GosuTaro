@@ -208,7 +208,7 @@ input,textarea{font-family:var(--font)}
 .slot-rev{position:absolute;bottom:3%;left:50%;transform:translateX(-50%);z-index:2;
   font-size:clamp(8px,2.6cqw,12px);color:#fff;background:var(--red);border-radius:4px;padding:0 5px;white-space:nowrap}
 .slot-label-txt{font-size:clamp(10px,2.9cqw,13px);color:var(--text2);text-align:center;max-width:calc(var(--cw) + 24px);
-  line-height:1.25;background:rgba(0,0,0,.65);border-radius:4px;padding:1px 5px}
+  line-height:1.25;background:rgba(0,0,0,.65);border-radius:4px;padding:1px 5px;white-space:nowrap}
 /* 켈틱 크로스의 '장애물' 카드 — 현재 카드 위에 눕혀서 겹친다 */
 .slot-node.cross{transform:translate(-50%,calc(-50% + 9px))}
 .slot-node.cross .slot-placed,.slot-node.cross .slot-empty{transform:rotate(90deg)}
@@ -217,18 +217,18 @@ input,textarea{font-family:var(--font)}
 
 /* 팬 영역 — 항상 화면 하단에 고정 */
 .fan-area{
-  --fw:80px;
+  --fw:clamp(52px,8.6vh,112px);
   position:relative;
   background:linear-gradient(0deg,#06000f 0%,#0d0520 100%);
   border-top:1px solid #3b0764;
   border-radius:16px 16px 0 0;
-  padding:14px 0 20px;
-  flex:1;
+  padding:6px 0 8px;
+  flex:0 0 auto;
   overflow:hidden;
 }
 .fan-guide-txt{
-  text-align:center;font-size:12px;color:var(--text-muted);
-  margin-bottom:10px;padding:0 16px;
+  text-align:center;font-size:12px;line-height:1.35;color:var(--text-muted);
+  margin-bottom:2px;padding:0 12px;
 }
 .fan-guide-txt .slot-name{color:var(--text-accent);font-weight:700}
 /* 스크롤 가능함을 알려주는 좌우 페이드 힌트 */
@@ -240,7 +240,7 @@ input,textarea{font-family:var(--font)}
 /* 카드들이 가로로 스크롤되는 팬 — 손에 쥔 카드처럼 겹쳐서 큰 부채꼴 하나로 펼쳐진다 */
 .fan-scroll{
   display:flex;align-items:flex-end;overflow-x:auto;
-  padding:calc(var(--fw) * .5) 48px 18px;
+  padding:6px 40px 6px;
   -webkit-overflow-scrolling:touch;
   touch-action:pan-x;
   scroll-snap-type:x proximity;
@@ -339,10 +339,8 @@ input,textarea{font-family:var(--font)}
   .shell.wide{max-width:min(1100px,94vw)}
   .shell.wide .interpret-box,.shell.wide .banner-ad,.shell.wide .btn-primary,.shell.wide .btn-ghost{max-width:820px;margin-left:auto;margin-right:auto}
   .shell.wide .btn-primary,.shell.wide .btn-ghost{display:block;width:100%}
-  .fan-area{--fw:104px}
 }
 @media (min-width:900px){
-  .fan-area{--fw:124px;padding-top:20px}
   .fan-guide-txt{font-size:14px}
   .placement-area:not(.narrow) .slot-node{left:var(--xw);top:var(--yw)}
   .placement-area:not(.narrow)[data-sp=one]{--ar:46%;--cw:min(26cqw,220px)}
@@ -351,10 +349,37 @@ input,textarea{font-family:var(--font)}
   .placement-area:not(.narrow)[data-sp=hexagram]{--ar:66%;--cw:min(11cqw,116px)}
   .placement-area:not(.narrow)[data-sp=celtic]{--ar:58%;--cw:min(8.6cqw,92px)}
 }
-@media (min-width:1300px){
-  .fan-area{--fw:138px}
-}
 @media (prefers-reduced-motion:reduce){.slot-placed,.fan-card-item{transition:none!important}}
+
+/* ── 카드 고르는 화면: 스크롤 없이 한 화면에 (배치 영역이 남는 높이를 채운다) ── */
+.shell.fit{padding-top:40px;padding-bottom:0}
+.shell.fit .hdr{display:none}
+.pick-screen{min-height:0}
+.pick-screen .placement-area{padding-bottom:0;flex:1 1 0;min-height:0;container-type:size;margin-bottom:8px}
+.pick-screen.done .fan-scroll,.pick-screen.done .fan-area{display:none}
+.pick-screen .placement-area[data-sp=one]{--cw:min(44cqw,46cqh)}
+.pick-screen .placement-area[data-sp=three]{--cw:min(28cqw,50cqh)}
+.pick-screen .placement-area[data-sp=horseshoe]{--cw:min(17cqw,22cqh)}
+.pick-screen .placement-area[data-sp=hexagram]{--cw:min(18cqw,11.8cqh)}
+.pick-screen .placement-area[data-sp=celtic]{--cw:min(16cqw,11.8cqh)}
+@media (min-width:900px){
+  .pick-screen .placement-area:not(.narrow)[data-sp=one]{--cw:min(26cqw,220px,46cqh)}
+  .pick-screen .placement-area:not(.narrow)[data-sp=three]{--cw:min(17cqw,170px,50cqh)}
+  .pick-screen .placement-area:not(.narrow)[data-sp=horseshoe]{--cw:min(13cqw,140px,22cqh)}
+  .pick-screen .placement-area:not(.narrow)[data-sp=hexagram]{--cw:min(11cqw,116px,15cqh)}
+  .pick-screen .placement-area:not(.narrow)[data-sp=celtic]{--cw:min(9.4cqw,100px,16cqh)}
+}
+
+/* ── 큰 화면(마우스): 78장을 한 줄로 전부 펼쳐서 보여준다. 마우스를 올리면 카드가 떠오르고, 누르면 선택 ── */
+.fan-scroll.compact{overflow:visible;padding:calc(var(--fw) * .36) 28px 10px;cursor:default;scroll-snap-type:none;touch-action:auto;align-items:flex-start}
+.fan-scroll.compact .fan-card-wrap{position:relative;flex:0 0 var(--step);width:var(--step);height:calc(var(--fw) * 1.733);margin-left:0;
+  transform:translateY(calc(var(--lift,0) * var(--fw) * .14));transform-origin:center;cursor:pointer;scroll-snap-align:none}
+.fan-scroll.compact .fan-card-item{position:absolute;left:0;top:0;pointer-events:none;
+  transition:transform .16s ease,box-shadow .16s ease,border-color .16s ease}
+.fan-scroll.compact .fan-card-wrap:hover{z-index:900!important}
+.fan-scroll.compact .fan-card-wrap:hover .fan-card-item{transform:translateY(calc(var(--fw) * -.3)) scale(1.14);border-color:var(--gold);
+  box-shadow:0 16px 34px rgba(0,0,0,.65),0 0 18px #fbbf2466}
+.fan-area:has(.fan-scroll.compact)::before,.fan-area:has(.fan-scroll.compact)::after{display:none}
 
 /* 카드 자세히 보기 */
 #card-detail{display:none;position:fixed;inset:0;z-index:950;background:rgba(0,0,0,.9);backdrop-filter:blur(10px);
@@ -971,7 +996,7 @@ const SPREADS={
     pos:[{l:"과거",x:50,y:13,xw:50,yw:17},{l:"현재",x:76,y:37,xw:71,yw:38},{l:"가까운 미래",x:24,y:62,xw:29,yw:62},{l:"조언",x:50,y:87,xw:50,yw:83},{l:"상대 마음",x:24,y:37,xw:29,yw:38},{l:"나의 마음",x:76,y:62,xw:71,yw:62},{l:"최종 결과",x:50,y:50,xw:50,yw:50}],
     keys:["관계","상대","마음","인간관계","두 사람","연인","커플","그 사람","썸"]},
   celtic:{id:"celtic",name:"켈틱 크로스",cards:10,icon:"☩",desc:"인생 전반 심층 분석 (10장)",
-    pos:[{l:"현재",x:33,y:50,xw:24,yw:50},{l:"장애물",x:33,y:50,xw:24,yw:50,cross:true},{l:"의식",x:33,y:24,xw:24,yw:20},{l:"무의식",x:33,y:76,xw:24,yw:80},{l:"먼 과거",x:11,y:50,xw:8,yw:50},{l:"가까운 미래",x:55,y:50,xw:40,yw:50},{l:"나의 태도",x:84,y:84,xw:66,yw:72},{l:"외부 영향",x:84,y:60,xw:84,yw:72},{l:"희망/두려움",x:84,y:36,xw:66,yw:28},{l:"최종 결과",x:84,y:12,xw:84,yw:28}],
+    pos:[{l:"현재",x:33,y:50,xw:24,yw:50},{l:"장애물",x:33,y:50,xw:24,yw:50,cross:true},{l:"의식",x:33,y:24,xw:24,yw:17},{l:"무의식",x:33,y:76,xw:24,yw:83},{l:"먼 과거",x:11,y:50,xw:8,yw:50},{l:"가까운 미래",x:55,y:50,xw:40,yw:50},{l:"나의 태도",x:84,y:84,xw:66,yw:72},{l:"외부 영향",x:84,y:60,xw:84,yw:72},{l:"희망/두려움",x:84,y:36,xw:66,yw:28},{l:"최종 결과",x:84,y:12,xw:84,yw:28}],
     keys:["인생","종합","깊이","전반","모든","전체","앞으로"]},
 };
 
@@ -1448,10 +1473,10 @@ function suggestSpread(q){return recommendSpread(q).id;}
 function renderTarot(){
   const el=document.getElementById("tarot-content");
   if(!el)return;
-  const sh=el.closest(".shell"); if(sh)sh.classList.toggle("wide",ST.step==="cards"||ST.step==="result");
+  const sh=el.closest(".shell"); if(sh){sh.classList.toggle("wide",ST.step==="cards"||ST.step==="result");sh.classList.toggle("fit",ST.step==="cards");}
   if(ST.step==="question")el.innerHTML=tplQuestion();
   else if(ST.step==="spread")el.innerHTML=tplSpread();
-  else if(ST.step==="cards"){el.innerHTML=tplCards();buildFan();}
+  else if(ST.step==="cards"){el.innerHTML=tplCards();buildFan();fitPick();}
   else if(ST.step==="paywall")el.innerHTML=tplPaywall();
   else if(ST.step==="result"){el.innerHTML=tplResult();upgradeAdSlot("ad-result1","result1");upgradeAdSlot("ad-result2","result2");}
 }
@@ -1583,9 +1608,11 @@ function tplCards(){
   const nextPos=allPlaced?null:sp.pos[_nextSlot];
   const guideHtml=allPlaced
     ?`<div class="fan-guide-txt" style="color:var(--green)">✨ 모든 카드가 배치됐어요!</div>`
-    :`<div class="fan-guide-txt">👉 카드를 옆으로 밀어 78장을 전부 확인해보세요 — 끌리는 카드를 골라 <span class="slot-name">「${nextPos.l}」</span> 자리에 놓아보세요</div>`;
+    :(compactFan()
+      ?`<div class="fan-guide-txt">78장이 모두 펼쳐져 있어요 — 끌리는 카드에 마우스를 올려 <span class="slot-name">「${nextPos.l}」</span> 자리에 놓아보세요</div>`
+      :`<div class="fan-guide-txt">👉 옆으로 밀어 골라서 <span class="slot-name">「${nextPos.l}」</span> 자리에 놓아요</div>`);
 
-  return`<div class="pick-screen fade-up">
+  return`<div class="pick-screen fade-up${allPlaced?" done":""}">
   <!-- 상단: 배치 영역 -->
   <div style="font-size:11px;color:var(--text2);margin-bottom:6px;display:flex;justify-content:space-between;align-items:center">
     <span>${sp.icon} ${sp.name}</span>
@@ -1612,39 +1639,81 @@ function tplCards(){
 }
 
 /* 팬 카드 DOM 구성 — tplCards() 렌더 직후 호출 */
+/* 마우스가 있는 큰 화면이면 78장을 한 줄로 전부 보여주고, 터치/작은 화면이면 옆으로 미는 방식을 쓴다 */
+function compactFan(){return !!(window.matchMedia&&matchMedia("(min-width:900px) and (hover:hover)").matches);}
 function buildFan(){
   const fanScroll=document.getElementById("fan-scroll");
   if(!fanScroll)return;
   // 이미 배치된 카드 id 세트
   const usedIds=new Set(ST.drawnCards.filter(Boolean).map(c=>c.id));
   const available=ST.fanDeck.filter(c=>!usedIds.has(c.id));
-
+  const compact=compactFan();
+  fanScroll.classList.toggle("compact",compact);
   fanScroll.innerHTML="";
-  // 부채꼴 곡선 — 78장 전체에 걸쳐 하나의 큰 곡선으로 회전각이 이어지게 계산한다.
-  // (일정 주기로 반복시키면 몇 장 스크롤해도 항상 똑같은 모양이라 "카드가 몇 장 없다"처럼 보이는 문제가 있었음)
+  _fanMode=compact;
+  // 부채꼴 곡선 — 남은 카드 전체에 걸쳐 하나의 큰 곡선으로 이어지게 계산한다.
   const n=available.length||1;
-  const TOTAL_ARC=36,LIFT_MAX=14;
+  const TOTAL_ARC=24,LIFT_MAX=10;
   available.forEach((card,i)=>{
     const c=n>1?(i/(n-1)-0.5):0; // -0.5(첫 장) ~ 0.5(마지막 장)
-    const angle=c*TOTAL_ARC;
-    const lift=LIFT_MAX*Math.pow(2*c,2); // 중앙은 0, 양 끝으로 갈수록 아래로 처지는 완만한 포물선
     const wrap=document.createElement("div");
     wrap.className="fan-card-wrap";
-    wrap.style.transform=`rotate(${angle.toFixed(1)}deg) translateY(${lift.toFixed(1)}px)`;
     wrap.style.zIndex=String(i);
 
     const el=document.createElement("div");
     el.className="fan-card-item";
     el.id="fan-card-"+card.id;
     el.innerHTML=window.cardBackSVG();
-    el.addEventListener("click",()=>onFanCardClick(el,card));
-    // 터치 피드백
-    el.addEventListener("touchstart",()=>el.style.transform="scale(.94) translateY(-6px)",{passive:true});
-    el.addEventListener("touchend",()=>el.style.transform="",{passive:true});
+    if(compact){
+      // 한 줄 모드: 카드마다 '보이는 폭(step)'만큼의 칸이 클릭 영역. 위치에 따라 살짝 아래로 처지는 곡선만 준다.
+      wrap.style.setProperty("--lift",Math.pow(2*c,2).toFixed(3));
+      wrap.addEventListener("click",()=>onFanCardClick(el,card));
+    }else{
+      const angle=c*TOTAL_ARC;
+      const lift=LIFT_MAX*Math.pow(2*c,2); // 중앙은 0, 양 끝으로 갈수록 아래로 처지는 완만한 포물선
+      wrap.style.transform=`rotate(${angle.toFixed(1)}deg) translateY(${lift.toFixed(1)}px)`;
+      el.addEventListener("click",()=>onFanCardClick(el,card));
+      // 터치 피드백
+      el.addEventListener("touchstart",()=>el.style.transform="scale(.94) translateY(-6px)",{passive:true});
+      el.addEventListener("touchend",()=>el.style.transform="",{passive:true});
+    }
     wrap.appendChild(el);
     fanScroll.appendChild(wrap);
   });
+  if(compact){
+    // 화면 너비에 78장이 정확히 들어가도록 카드 간격을 계산한다
+    const first=fanScroll.querySelector(".fan-card-item");
+    const fw=first?first.offsetWidth:100;
+    const cs=getComputedStyle(fanScroll);
+    const inner=fanScroll.clientWidth-parseFloat(cs.paddingLeft)-parseFloat(cs.paddingRight);
+    const step=n>1?Math.max(6,Math.min(fw*0.9,(inner-fw)/(n-1))):fw;
+    fanScroll.style.setProperty("--step",step.toFixed(2)+"px");
+  }else{
+    fanScroll.style.removeProperty("--step");
+  }
 }
+let _fanMode=null;
+
+/* 카드 고르는 화면을 화면(뷰포트) 높이에 딱 맞춘다 — 스크롤 없이 배치 영역과 카드 팬이 한눈에 */
+function fitPick(){
+  const ps=document.querySelector(".pick-screen");
+  if(!ps)return;
+  window.scrollTo(0,0);
+  ps.style.height="";
+  const nav=document.querySelector(".nav");
+  const top=ps.getBoundingClientRect().top+window.scrollY;
+  const h=window.innerHeight-top-(nav?nav.offsetHeight:0)-6;
+  ps.style.height=Math.max(360,h)+"px";
+}
+let _fitT=null;
+window.addEventListener("resize",()=>{
+  clearTimeout(_fitT);
+  _fitT=setTimeout(()=>{
+    if(ST.step!=="cards")return;
+    if(compactFan()!==_fanMode){renderTarot();return;} // 모드가 바뀌면(창 크기) 다시 그린다
+    buildFan();fitPick();
+  },150);
+});
 
 /* 마우스 드래그로 팬 스크롤 — 모바일 터치 스크롤은 브라우저가 알아서 해주지만
    데스크톱 마우스 클릭+드래그는 기본 동작이 아니라서 직접 구현한다.
@@ -1678,7 +1747,7 @@ function buildFan(){
   document.addEventListener("wheel",(e)=>{
     const el=e.target.closest&&e.target.closest("#fan-scroll");
     if(!el)return;
-    if(Math.abs(e.deltaY)>Math.abs(e.deltaX)){
+    if(el.scrollWidth>el.clientWidth+2&&Math.abs(e.deltaY)>Math.abs(e.deltaX)){
       el.scrollLeft+=e.deltaY;
       e.preventDefault();
     }
